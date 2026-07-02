@@ -1,0 +1,13 @@
+{
+  "name": "quer-fumar-um-comigo",
+  "version": "1.0.0",
+  "description": "Site simples com uma pergunta e pagina de admin para ver as respostas",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^4.19.2"
+  }
+}

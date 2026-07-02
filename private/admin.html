@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Respostas</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #0f172a;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #f1f5f9;
+    padding: 32px 16px;
+  }
+  .container { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  .sub { color: #94a3b8; margin-bottom: 24px; font-size: 0.9rem; }
+  .resumo {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .resumo div {
+    flex: 1;
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+  .resumo .n { font-size: 1.8rem; font-weight: 700; }
+  .resumo .l { font-size: 0.8rem; color: #94a3b8; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #1e293b;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid #334155;
+    font-size: 0.9rem;
+  }
+  td.observacao { white-space: pre-wrap; word-break: break-word; color: #cbd5e1; }
+  td.observacao.vazia { color: #64748b; font-style: italic; }
+  td.acao { text-align: center; width: 1%; }
+  .btn-excluir {
+    background: #7f1d1d;
+    color: #fecaca;
+    border: none;
+    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .btn-excluir:hover { background: #991b1b; }
+  th { background: #16202f; color: #94a3b8; font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .sim { color: #4ade80; font-weight: 600; }
+  .nao { color: #f87171; font-weight: 600; }
+  .vazio { text-align: center; color: #64748b; padding: 40px 0; }
+  button.refresh {
+    margin-bottom: 16px;
+    background: #334155;
+    color: #f1f5f9;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  button.refresh:hover { background: #475569; }
+  .config-card {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+  .config-card h2 { font-size: 1.1rem; margin: 0 0 14px; }
+  .config-card label { font-size: 0.85rem; color: #94a3b8; display: block; margin-bottom: 6px; }
+  .config-card input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: #0f172a;
+    color: #f1f5f9;
+    font-size: 0.95rem;
+    margin-bottom: 14px;
+  }
+  .opcao-linha {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .opcao-linha input { flex: 1; margin-bottom: 0 !important; }
+  .opcao-linha button {
+    background: #7f1d1d;
+    color: #fecaca;
+    border: none;
+    border-radius: 8px;
+    padding: 0 14px;
+    cursor: pointer;
+  }
+  .opcao-linha button:hover { background: #991b1b; }
+  .btn-secundario {
+    background: #334155;
+    color: #f1f5f9;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    margin-bottom: 14px;
+  }
+  .btn-secundario:hover { background: #475569; }
+  .btn-primario {
+    background: #22c55e;
+    color: #052e16;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .btn-primario:hover { background: #16a34a; }
+  .config-msg { margin-top: 10px; font-size: 0.85rem; min-height: 1.2em; }
+  .config-msg.ok { color: #4ade80; }
+  .config-msg.erro { color: #f87171; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="config-card">
+    <h2>Editar pergunta e opções de resposta</h2>
+    <label for="perguntaInput">Pergunta exibida na página principal</label>
+    <input type="text" id="perguntaInput" placeholder="Ex: Quer fumar um comigo hoje?">
+    <label>Opções de resposta</label>
+    <div id="opcoesLista"></div>
+    <button type="button" class="btn-secundario" id="btnAddOpcao">+ Adicionar opção</button>
+    <div>
+      <button type="button" class="btn-primario" id="btnSalvarConfig">Salvar alterações</button>
+    </div>
+    <div class="config-msg" id="configMsg"></div>
+  </div>
+
+  <h1>Respostas recebidas</h1>
+  <div class="sub">Atualiza automaticamente a cada 15 segundos</div>
+  <button class="refresh" onclick="carregar()">Atualizar agora</button>
+  <div class="resumo" id="resumo"></div>
+  <div id="tabelaWrap"></div>
+</div>
+
+<script>
+let configAtual = { pergunta: '', opcoes: [] };
+
+function linhaOpcao(valor) {
+  const div = document.createElement('div');
+  div.className = 'opcao-linha';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = valor;
+  input.placeholder = 'Texto da opção';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = 'Remover';
+  btn.onclick = () => div.remove();
+  div.appendChild(input);
+  div.appendChild(btn);
+  return div;
+}
+
+async function carregarConfig() {
+  const r = await fetch('/api/config');
+  configAtual = await r.json();
+  document.getElementById('perguntaInput').value = configAtual.pergunta;
+  const lista = document.getElementById('opcoesLista');
+  lista.innerHTML = '';
+  configAtual.opcoes.forEach(o => lista.appendChild(linhaOpcao(o)));
+}
+
+document.getElementById('btnAddOpcao').addEventListener('click', () => {
+  document.getElementById('opcoesLista').appendChild(linhaOpcao(''));
+});
+
+document.getElementById('btnSalvarConfig').addEventListener('click', async () => {
+  const pergunta = document.getElementById('perguntaInput').value.trim();
+  const opcoes = Array.from(document.querySelectorAll('#opcoesLista input'))
+    .map(i => i.value.trim())
+    .filter(v => v.length > 0);
+  const msg = document.getElementById('configMsg');
+  msg.textContent = '';
+  msg.className = 'config-msg';
+
+  if (!pergunta || opcoes.length < 2) {
+    msg.textContent = 'Informe a pergunta e pelo menos 2 opções.';
+    msg.classList.add('erro');
+    return;
+  }
+
+  try {
+    const r = await fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pergunta, opcoes })
+    });
+    if (!r.ok) throw new Error();
+    msg.textContent = 'Salvo com sucesso!';
+    msg.classList.add('ok');
+    await carregarConfig();
+    carregar();
+  } catch {
+    msg.textContent = 'Erro ao salvar. Tente novamente.';
+    msg.classList.add('erro');
+  }
+});
+
+async function carregar() {
+  const r = await fetch('/api/respostas');
+  const dados = await r.json();
+  const wrap = document.getElementById('tabelaWrap');
+  const resumoEl = document.getElementById('resumo');
+
+  const opcoesResumo = configAtual.opcoes.length
+    ? configAtual.opcoes
+    : Array.from(new Set(dados.map(d => d.resposta)));
+
+  resumoEl.innerHTML = opcoesResumo
+    .map(o => {
+      const n = dados.filter(d => d.resposta === o).length;
+      return `<div><div class="n">${n}</div><div class="l">${escapeHtml(o)}</div></div>`;
+    })
+    .join('') + `<div><div class="n">${dados.length}</div><div class="l">Total</div></div>`;
+
+  if (dados.length === 0) {
+    wrap.innerHTML = '<div class="vazio">Ninguém respondeu ainda.</div>';
+    return;
+  }
+
+  const linhas = dados
+    .slice()
+    .reverse()
+    .map(d => {
+      const data = new Date(d.data).toLocaleString('pt-BR');
+      const obs = d.observacao ? escapeHtml(d.observacao) : '';
+      const classeObs = obs ? 'observacao' : 'observacao vazia';
+      return `<tr><td>${escapeHtml(d.nome)}</td><td>${escapeHtml(d.resposta)}</td><td class="${classeObs}">${obs || '-'}</td><td>${data}</td><td class="acao"><button class="btn-excluir" data-id="${escapeHtml(d.id)}" title="Excluir">✕</button></td></tr>`;
+    })
+    .join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead><tr><th>Nome</th><th>Resposta</th><th>Observação</th><th>Data</th><th></th></tr></thead>
+      <tbody>${linhas}</tbody>
+    </table>
+  `;
+
+  wrap.querySelectorAll('.btn-excluir').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Excluir esta resposta?')) return;
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/respostas/' + encodeURIComponent(btn.dataset.id), { method: 'DELETE' });
+        if (!r.ok) throw new Error();
+        carregar();
+      } catch {
+        alert('Erro ao excluir. Tente novamente.');
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+(async () => {
+  await carregarConfig();
+  carregar();
+})();
+setInterval(carregar, 15000);
+</script>
+</body>
+</html>
