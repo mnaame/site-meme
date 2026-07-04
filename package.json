@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Site simples com uma pergunta e pagina de admin para ver as respostas",
   "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.js"
   },
